@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# next-seed
 
-## Getting Started
+Foundation for production Next.js apps: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, Biome, pnpm, husky + lint-staged, GitHub Actions CI, React Doctor + React Scan.
 
-First, run the development server:
+## Getting started
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```sh
+pnpm install
+pnpm dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command             | What it does                     |
+| ------------------- | -------------------------------- |
+| `pnpm dev`          | Next.js dev server               |
+| `pnpm dev:scan`     | Dev server with React Scan on    |
+| `pnpm build`        | Production build                 |
+| `pnpm start`        | Serve production build           |
+| `pnpm check`        | Biome lint + format check        |
+| `pnpm check:fix`    | Biome lint + format, apply fixes |
+| `pnpm lint`         | Biome lint only                  |
+| `pnpm format`       | Biome format, write              |
+| `pnpm typecheck`    | `tsc --noEmit`                   |
+| `pnpm react:doctor` | Advisory React health scan       |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tooling
 
-## Learn More
+- **Package manager** — pnpm (pinned via `packageManager`, workspace root check disabled in `.npmrc`).
+- **Node** — 22 (`.nvmrc`).
+- **Lint + format** — Biome (`biome.json`): tabs, double quotes, organized imports, kebab-case filenames, `noExplicitAny` as error. `public/` is excluded from lint.
+- **Git hooks** — husky `pre-commit` runs `pnpm exec lint-staged`, which runs `biome check --write` on staged JS/TS/JSON/CSS/MD files.
+- **CI** — `.github/workflows/ci.yml` (install → check → typecheck → build on PR and main), `codeql.yml` (weekly + PR security scan), `react-doctor.yml` (advisory PR review).
+- **React Doctor** — static React health scan (`pnpm react:doctor`, `react-doctor --verbose --no-score`). Config lives in `doctor.config.ts` if you add one; run `pnpm exec react-doctor rules explain <rule>` to tune a rule.
+- **React Scan** — dev-only render highlight. `src/components/react-scan.tsx` mounts from `src/app/layout.tsx` only when `src/lib/constants.ts` sees `NODE_ENV=development` and `NEXT_PUBLIC_REACT_SCAN=true` (that's `pnpm dev:scan`). The `NODE_ENV` guard is statically replaced, so the `react-scan` library is dropped from production builds — do not remove it.
 
-To learn more about Next.js, take a look at the following resources:
+## React Doctor + React Scan
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sh
+pnpm react:doctor              # full project scan
+pnpm dev:scan                  # dev server + render highlights on http://localhost:3000
+pnpm exec react-doctor rules explain react-doctor/no-array-index-as-key
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A React Scan highlight is a clue, not proof that a render is costly — measure before adding memoization.
 
-## Deploy on Vercel
+## Agent skills
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+React/Next.js skills live in `.agents/skills/` (sourced from [Shanvit7/annotarama](https://github.com/Shanvit7/annotarama), pinned in `skills-lock.json`):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `vercel-react-best-practices`, `vercel-composition-patterns` — React/Next.js performance and composition
+- `react-render-optimization` — re-render and memoization guidance
+- `react-testing` — RTL / Vitest / MSW patterns
+- `react-doctor` — React health scan usage
+- `react-scan` — dev-only React Scan workflow for this repo
+- `typescript-pro` — advanced type patterns
+- `atomic-design-fundamentals`, `tailwind-design-system` — component and token architecture
+- `web-design-guidelines` — UI/a11y review checklist
+
+Project conventions for agents are in `AGENTS.md`.
+
+## Not included yet
+
+- Test runner (Vitest / Playwright) and e2e config
+- CD deploy workflow — set a target (Vercel / Docker / self-hosted) first
+- Env var validation module (`src/lib/env.ts`)
