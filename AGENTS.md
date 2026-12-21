@@ -44,12 +44,13 @@ Never commit unless the user explicitly asks. Stage edits, present the diff, wai
 
 ## Validation at trust boundaries
 
-- Untrusted input (request bodies, query params, external payloads) arrives as `unknown` and is narrowed with an explicit type guard before use — e.g. `parseName` in `src/app/api/demo/parse-name.ts`. Never assert a request body's type with `as`.
+- Untrusted input (request bodies, query params, external payloads) arrives as `unknown` and is narrowed with an explicit type guard before use — e.g. `parseName` in `src/lib/parse-name.ts`. Never assert a request body's type with `as`.
 - Return typed HTTP errors (`400`/`404`/`500`) with a JSON `{ message }` body; never throw raw strings at the client.
 
 ## Data layer (fetch → service → hook)
 
-- All client fetching goes through `src/lib/api-client.ts` (`apiClient`, `ApiError`). Never call `fetch` directly in a component, hook, or service.
+- All client fetching goes through `src/services/index.service.ts` (`ApiService` base class, `apiService` same-origin instance, `ApiError`; re-exported from `@/services`). Never call `fetch` directly in a component, hook, or route.
+- Domain services extend `ApiService` in `src/services/<domain>.service.ts` (`class DemoService extends ApiService`, exported as a singleton) and expose raw methods plus `*QueryOptions` / `*MutationOptions`.
 - One service per domain in `src/services/<domain>.service.ts`, exposing `*QueryOptions` / `*MutationOptions` built with `queryOptions` / `mutationOptions` from `@tanstack/react-query`. The service owns endpoints; `src/hooks/use-<domain>.ts` owns `useQuery` / `useMutation` and invalidation.
 - Every cache key lives in `src/services/tags.ts` (`TAGS.<domain>.all` / `.detail(id)`). Do not inline query keys.
 - Follow `.agents/skills/tanstack-query/SKILL.md` and copy the demo trio (`src/services/demo.service.ts`, `src/hooks/use-demo.ts`, `src/app/api/demo/route.ts`) as the template for new domains.

@@ -15,7 +15,7 @@ import {
 
 /**
  * Demo of the three pieces working together:
- * apiClient (fetch) → demoService (queryOptions/mutationOptions) → hooks (TanStack Query) → ConfirmDialog (react-call).
+ * ApiService (src/services/index.service.ts) → demoService (queryOptions/mutationOptions) → hooks (TanStack Query) → ConfirmDialog (react-call).
  */
 export const DemoClient = () => {
 	const [search, setSearch] = useState("");
@@ -81,7 +81,7 @@ export const DemoClient = () => {
 			<header>
 				<h1 className="text-xl font-semibold">Fetch service demo</h1>
 				<p className="mt-1 text-sm text-zinc-500">
-					<code>src/lib/api-client.ts</code> →{" "}
+					<code>src/services/index.service.ts</code> →{" "}
 					<code>src/services/demo.service.ts</code> →{" "}
 					<code>src/hooks/use-demo.ts</code> → <code>ConfirmDialog</code>{" "}
 					(react-call)

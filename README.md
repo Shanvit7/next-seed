@@ -53,15 +53,16 @@ src/
     react-scan.tsx         dev-only React Scan mount
   hooks/use-demo.ts        useQuery/useMutation wrappers for the demo service
   lib/
-    api-client.ts          typed fetch wrapper (get/post/patch/put/delete, ApiError)
     constants.ts           validated client-safe NEXT_PUBLIC_* env
     env.ts                 validated server env (zod, fails fast)
     demo-store.ts          in-memory server store + unit test
     parse-name.ts          trust-boundary parser + unit test
   providers/               QueryProvider + CallableRoots wiring
   services/
+    index.service.ts       ApiService base class (baseURL, typed verbs, ApiError) + apiService instance
+    index.ts               barrel: export { ApiService, apiService, ApiError } from "@/services"
     tags.ts                TanStack Query key registry
-    demo.service.ts        queryOptions / mutationOptions for the demo domain
+    demo.service.ts        DemoService extends ApiService + queryOptions / mutationOptions
   store/demo-prefs.store.ts  persisted Zustand store
 ```
 
@@ -91,12 +92,14 @@ export const POST = async (request: Request) => {
 
 Rules: input arrives as `unknown` and gets narrowed by a guard, never cast (`as`) or typed `any`. No business logic inside the handler.
 
-### Add server data (apiClient → service → hook)
+### Add server data (ApiService → domain service → hook)
 
 1. Add `TAGS.<domain>` in `src/services/tags.ts`.
-2. Create `src/services/<domain>.service.ts` exporting `*QueryOptions` / `*MutationOptions` built with `queryOptions` and `mutationOptions`.
+2. Create `src/services/<domain>.service.ts`: `class <Domain>Service extends ApiService` with raw methods (`list`, `find`, `create`, ...) plus `*QueryOptions` / `*MutationOptions` factories built with `queryOptions` and `mutationOptions`. Export one singleton instance (`export const <domain>Service = new <Domain>Service()`).
 3. Create `src/hooks/use-<domain>.ts` wrapping `useQuery` / `useMutation` and invalidating tags.
-4. Components call the hook. All HTTP goes through `apiClient`, so errors arrive as `ApiError` (`isNotFound()` etc).
+4. Components call the hook. All HTTP goes through `ApiService`, so errors arrive as `ApiError` (`isNotFound()`, `isConflict()`).
+
+`ApiService` takes an optional `baseURL`; the default instance uses `NEXT_PUBLIC_API_URL` (empty = same origin, so `/api/*` works out of the box) and joins relative endpoints against it.
 
 Copy `demo.service.ts` + `use-demo.ts` to start a new domain.
 
@@ -136,6 +139,8 @@ Copy `.env.example` to `.env.local` and edit. Every variable is validated with Z
 Biome enforces the style so you do not have to think about it: tabs, double quotes, sorted imports, kebab-case filenames, arrow functions only (`function` keyword is a GritQL plugin error), `const`, template literals, `===`, no `any`, no parent-relative imports (`../*` errors, use `@/`).
 
 Other rules are in `AGENTS.md` and are worth a read before a large change: named JSX handlers, Tailwind tokens only, env vars through `src/lib/env.ts`/`constants.ts`, services own logic, Accessibility per the Web Interface Guidelines.
+
+Import shared helpers from `@/services` (barrel) or `@/services/index.service`; domain services import `./index.service` directly to avoid cycles.
 
 The `@/` alias maps to `src/` in `tsconfig.json`, and is mirrored in `vitest.config.mts` so tests resolve it too.
 

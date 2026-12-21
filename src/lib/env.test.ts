@@ -40,6 +40,20 @@ describe("public env", () => {
 		).toBe(false);
 	});
 
+	it("accepts an empty or absolute NEXT_PUBLIC_API_URL", () => {
+		expect(parsePublicEnv({}).NEXT_PUBLIC_API_URL).toBe("");
+		expect(
+			parsePublicEnv({ NEXT_PUBLIC_API_URL: "https://api.example.com" })
+				.NEXT_PUBLIC_API_URL,
+		).toBe("https://api.example.com");
+	});
+
+	it("rejects a relative NEXT_PUBLIC_API_URL (endpoints are already relative)", () => {
+		expect(() => parsePublicEnv({ NEXT_PUBLIC_API_URL: "/api" })).toThrow(
+			/NEXT_PUBLIC_API_URL/,
+		);
+	});
+
 	it("rejects non-boolean strings", () => {
 		expect(() => parsePublicEnv({ NEXT_PUBLIC_REACT_SCAN: "maybe" })).toThrow(
 			/NEXT_PUBLIC_REACT_SCAN/,
