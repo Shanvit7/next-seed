@@ -1,117 +1,183 @@
 # next-seed
 
-Foundation for production Next.js apps: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, Biome, pnpm, husky + lint-staged, GitHub Actions CI, React Doctor + React Scan, typed fetch service layer + TanStack Query + react-call + Zustand, Vitest + TDD.
+A starting point for production Next.js apps. It ships the boring parts already wired: strict TypeScript, Biome with enforced conventions, Git hooks, CI, a typed data layer, client state, testing, and a set of agent skills.
 
-## Getting started
+Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, TanStack Query v5, Zustand v5, react-call v2, Vitest, pnpm, Biome, husky, GitHub Actions.
+
+> Note: `PRODUCT.md` and `AGENTS.md` at the root describe the product and the engineering rules for humans and coding agents.
+
+## Requirements
+
+- Node 22 (`.nvmrc`)
+- pnpm 12 (`corepack enable` picks up the `packageManager` field)
+
+## Quick start
 
 ```sh
+git clone https://github.com/Shanvit7/next-seed.git
+cd next-seed
 pnpm install
 pnpm dev          # http://localhost:3000
 ```
 
+See the demo at `/demo` (list, search, create, rename, delete) and the API under `/api/demo`.
+
 ## Scripts
 
-| Command             | What it does                     |
-| ------------------- | -------------------------------- |
-| `pnpm dev`          | Next.js dev server               |
-| `pnpm dev:scan`     | Dev server with React Scan on    |
-| `pnpm build`        | Production build                 |
-| `pnpm start`        | Serve production build           |
-| `pnpm check`        | Biome lint + format check        |
-| `pnpm check:fix`    | Biome lint + format, apply fixes |
-| `pnpm lint`         | Biome lint only                  |
-| `pnpm format`       | Biome format, write              |
-| `pnpm typecheck`    | `tsc --noEmit`                   |
-| `pnpm test`         | Vitest run                       |
-| `pnpm test:watch`   | Vitest watch mode                |
-| `pnpm react:doctor` | Advisory React health scan       |
+| Command             | What it does                          |
+| ------------------- | ------------------------------------- |
+| `pnpm dev`          | Next.js dev server                    |
+| `pnpm dev:scan`     | Dev server with React Scan highlights |
+| `pnpm build`        | Production build                      |
+| `pnpm start`        | Serve the production build            |
+| `pnpm check`        | Biome lint + format check             |
+| `pnpm check:fix`    | Biome lint + format with autofix      |
+| `pnpm lint`         | Biome lint only                       |
+| `pnpm format`       | Biome format, write                   |
+| `pnpm typecheck`    | `tsc --noEmit`                        |
+| `pnpm test`         | Run Vitest once                       |
+| `pnpm test:watch`   | Vitest in watch mode                  |
+| `pnpm react:doctor` | Advisory React health scan            |
 
-## Data layer (fetch → service → hook)
+Run all four checks before you open a PR: `pnpm check && pnpm typecheck && pnpm test && pnpm build`.
+
+## Project structure
 
 ```
-src/lib/api-client.ts        typed fetch wrapper: apiClient.get/post/patch/put/delete, ApiError, query params
-src/services/tags.ts         central TanStack Query key registry (TAGS)
-src/services/*.service.ts    one service per domain: *QueryOptions / *MutationOptions (queryOptions + mutationOptions)
-src/hooks/use-*.ts           useQuery/useMutation wrappers + cache invalidation
-src/app/api/**               route handlers
+src/
+  app/                     routes (App Router)
+    api/demo/              example route handlers
+    demo/                  example page + client component
+  components/
+    callables/             react-call registry, store, example dialog
+    react-scan.tsx         dev-only React Scan mount
+  hooks/use-demo.ts        useQuery/useMutation wrappers for the demo service
+  lib/
+    api-client.ts          typed fetch wrapper (get/post/patch/put/delete, ApiError)
+    constants.ts           env flags
+    demo-store.ts          in-memory server store + unit test
+    parse-name.ts          trust-boundary parser + unit test
+  providers/               QueryProvider + CallableRoots wiring
+  services/
+    tags.ts                TanStack Query key registry
+    demo.service.ts        queryOptions / mutationOptions for the demo domain
+  store/demo-prefs.store.ts  persisted Zustand store
 ```
 
-`src/services/demo.service.ts` + `src/hooks/use-demo.ts` + `src/app/api/demo/*` are a working example — see `/demo` for the live page (list, server-side search, create, rename, delete). New service = copy that trio, add a `TAGS.<domain>` entry, done. No files exported from a service should call `fetch` directly; everything goes through `apiClient` so errors arrive as `ApiError`.
+## Recipes
 
-## Providers
+### Add a page
 
-`src/providers/index.tsx` wraps the app in `QueryProvider` (fresh `QueryClient` per mount, `staleTime: 60s`, devtools dev-only) and mounts `<CallableRoots />`.
+Create `src/app/<name>/page.tsx`. Server components by default. Add `"use client"` only when you need state or browser APIs.
 
-## Callables (react-call)
+### Add an API route
 
-`src/components/callables/store.ts` exports `declare` — a drop-in `createCallable` that also registers the Root, so a new Callable needs only `declare<Props, Response>(...)`. Roots mount once via `<CallableRoots />` in the layout (no single-Root guard violations from Fast Refresh / duplicate modules). Demo: `src/components/callables/confirm-dialog.tsx`.
+Handlers stay thin. Parse input at the boundary, call a service, return JSON.
+
+```ts
+// src/app/api/<name>/route.ts
+import { NextResponse } from "next/server";
+import { parseName } from "@/lib/parse-name";
+
+export const POST = async (request: Request) => {
+	const payload: unknown = await request.json();
+	const name = parseName(payload);
+	if (!name)
+		return NextResponse.json({ error: "name is required" }, { status: 400 });
+	return NextResponse.json({ name }, { status: 201 });
+};
+```
+
+Rules: input arrives as `unknown` and gets narrowed by a guard, never cast (`as`) or typed `any`. No business logic inside the handler.
+
+### Add server data (apiClient → service → hook)
+
+1. Add `TAGS.<domain>` in `src/services/tags.ts`.
+2. Create `src/services/<domain>.service.ts` exporting `*QueryOptions` / `*MutationOptions` built with `queryOptions` and `mutationOptions`.
+3. Create `src/hooks/use-<domain>.ts` wrapping `useQuery` / `useMutation` and invalidating tags.
+4. Components call the hook. All HTTP goes through `apiClient`, so errors arrive as `ApiError` (`isNotFound()` etc).
+
+Copy `demo.service.ts` + `use-demo.ts` to start a new domain.
+
+### Add client state (Zustand)
+
+Use a store in `src/store/<feature>.store.ts` for UI state only: preferences, filters, selections, drafts. API data belongs in TanStack Query, never copied into a store.
+
+- Select one field per hook call, or use `useShallow` for several. Never call the hook with no selector.
+- Persisted stores use `persist` with `version`, `partialize`, `migrate`, `skipHydration: true`, then rehydrate in an effect (see `useDemoPrefsHydrated`).
+- `devtools` is wrapped in `process.env.NODE_ENV === "development"` so it is dropped from production builds.
+- Example: `src/store/demo-prefs.store.ts` drives the sort and compact toggles on `/demo`.
+
+### Add a callable dialog
+
+Declare it with `declare<Props, Response>()` from `src/components/callables/store.ts` and call it:
 
 ```tsx
 const ok = await ConfirmDialog.call({ title: "Delete?" });
 ```
 
-## Client state (Zustand)
+Roots mount once through `<CallableRoots />` in the layout, so Fast Refresh and duplicate modules do not break it.
 
-`src/store/<feature>.store.ts` — client-only UI state (preferences, selections, filters, draft/ephemeral state). Server data stays in TanStack Query; never copy API responses into a store.
+### Add a test
 
-- Persisted stores use `persist` with `version`, `partialize` (data only), `migrate`, `skipHydration: true` + rehydrate in an effect (`useDemoPrefsHydrated`) to avoid SSR hydration mismatch.
-- `devtools` middleware is wrapped in `process.env.NODE_ENV === "development"` so Redux DevTools wiring is dropped from production builds.
-- Select one field per hook call, or `useShallow` for multiple; never call the hook with no selector (re-renders on every change).
-- Example: `src/store/demo-prefs.store.ts` (persisted `sort` + `compact` prefs, wired into `/demo`).
+Co-locate `*.test.ts` next to the code (Vitest picks up `src/**/*.test.ts(x)`, `@/` alias works). Pure logic first: parsers, stores, services. See `src/lib/demo-store.test.ts`.
 
-## Tooling
+## Conventions and guardrails
 
-- **Package manager** — pnpm (pinned via `packageManager`, workspace root check disabled in `.npmrc`).
-- **Node** — 22 (`.nvmrc`).
-- **Lint + format** — Biome (`biome.json`): tabs, double quotes, organized imports, kebab-case filenames, `noExplicitAny`, `useConst`, `noVar`, `useTemplate`, `noDoubleEquals`, `useArrowFunction` as errors. `.biome/plugins/no-function-declaration.grit` bans the `function` keyword outright (arrow functions only). Parent-relative imports (`../*`) are an error — use the `@/` alias (`tsconfig.json` `paths` → `./src/*`, mirrored in `vitest.config.mts`). `public/` is excluded from lint.
-- **Git hooks** — husky `pre-commit` runs `pnpm exec lint-staged`, which runs `biome check --write` on staged JS/TS/JSON/CSS/MD files.
-- **CI** — `.github/workflows/ci.yml` (install → check → typecheck → test → build on PR and main), `codeql.yml` (weekly + PR security scan), `react-doctor.yml` (advisory PR review).
-- **React Doctor** — static React health scan (`pnpm react:doctor`, `react-doctor --verbose --no-score`). Config lives in `doctor.config.ts` if you add one; run `pnpm exec react-doctor rules explain <rule>` to tune a rule.
-- **React Scan** — dev-only render highlight. `src/components/react-scan.tsx` mounts from `src/app/layout.tsx` only when `src/lib/constants.ts` sees `NODE_ENV=development` and `NEXT_PUBLIC_REACT_SCAN=true` (that's `pnpm dev:scan`). The `NODE_ENV` guard is statically replaced, so the `react-scan` library is dropped from production builds — do not remove it.
+Biome enforces the style so you do not have to think about it: tabs, double quotes, sorted imports, kebab-case filenames, arrow functions only (`function` keyword is a GritQL plugin error), `const`, template literals, `===`, no `any`, no parent-relative imports (`../*` errors, use `@/`).
 
-## React Doctor + React Scan
+Other rules are in `AGENTS.md` and are worth a read before a large change: named JSX handlers, Tailwind tokens only, env vars through `src/lib/env.ts`/`constants.ts`, services own logic, Accessibility per the Web Interface Guidelines.
+
+The `@/` alias maps to `src/` in `tsconfig.json`, and is mirrored in `vitest.config.mts` so tests resolve it too.
+
+## Hooks and CI
+
+- **husky pre-commit**: runs `lint-staged`, which runs `biome check --write` on staged files.
+- **`.github/workflows/ci.yml`**: on PR and `main` → install, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- **`.github/workflows/codeql.yml`**: weekly and PR security scan.
+- **`.github/workflows/react-doctor.yml`**: advisory React review on PRs.
+
+Suggested: protect `main`, require the CI job before merge.
+
+CD is not wired. Pick a target first (Vercel, Docker, or a VPS) and add a deploy job.
+
+## React Doctor and React Scan
 
 ```sh
 pnpm react:doctor              # full project scan
-pnpm dev:scan                  # dev server + render highlights on http://localhost:3000
+pnpm dev:scan                  # dev server with render highlights
 pnpm exec react-doctor rules explain react-doctor/no-array-index-as-key
 ```
 
-A React Scan highlight is a clue, not proof that a render is costly — measure before adding memoization.
+A React Scan highlight is a clue, not proof. Measure before adding memoization. `src/components/react-scan.tsx` only mounts when `NODE_ENV=development` and `NEXT_PUBLIC_REACT_SCAN=true`; the `NODE_ENV` check is statically replaced so `react-scan` is tree-shaken from production builds. Keep that guard.
 
 ## Agent skills
 
-React/Next.js skills live in `.agents/skills/` (sourced from [Shanvit7/annotarama](https://github.com/Shanvit7/annotarama), pinned in `skills-lock.json`):
+React, Next.js and workflow skills live in `.agents/skills/` (pinned in `skills-lock.json`). Coding agents should read the matching `SKILL.md` before working in that area.
 
-- `vercel-react-best-practices`, `vercel-composition-patterns` — React/Next.js performance and composition
-- `react-render-optimization` — re-render and memoization guidance
-- `react-testing` — RTL / Vitest / MSW patterns
-- `tdd` — red→green TDD loop, test seams, anti-patterns (mattpocock/skills)
-- `ponytail` — lazy-senior minimalism ladder: delete before adding, stdlib before dependencies, shortest working diff
-- `ponytail-review` — review a diff for over-engineering (what to delete)
-- `ponytail-audit` — whole-repo over-engineering audit, ranked findings
-- `ponytail-debt` — harvest every `ponytail:` comment into a debt ledger
-- `agent-browser` — browser automation CLI for QA / exploratory testing / dogfooding (`npm i -g agent-browser && agent-browser install`)
-- `grill-me` — relentless interview to sharpen a plan or design before building
-- `prototype` — throwaway prototype to answer a design question (state model or UI)
-- `next-dev-loop` — verify Next.js runtime behavior after edits (`/_next/mcp` + agent-browser, needs `pnpm dev`)
-- `frontend-ui-engineering` — production-quality accessible responsive UI patterns (addyosmani)
-- `impeccable` — design/redesign/critique/audit/polish frontend interfaces, DESIGN.md + tokens; `PRODUCT.md` is seeded at the repo root (`$impeccable init` already run)
-- `ui-ux-pro-max` — UI/UX design intelligence: styles, palettes, font pairings, UX guidelines, stacks
-- `humanizer` — rewrite AI-sounding prose so it reads like a human writer
-- `react-doctor` — React health scan usage
-- `react-scan` — dev-only React Scan workflow for this repo
-- `react-call` — Callable dialogs/confirmations with `createCallable`
-- `tanstack-query` — TanStack Query v5 patterns (queries, mutations, invalidation)
-- `zustand-5` — Zustand 5 stores, selectors, persist/devtools middleware, slices
-- `typescript-pro` — advanced type patterns
-- `atomic-design-fundamentals`, `tailwind-design-system` — component and token architecture
-- `web-design-guidelines` — UI/a11y review checklist
+| Skill                                                                                     | Use for                                                                                |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `vercel-react-best-practices`, `vercel-composition-patterns`, `react-render-optimization` | React/Next.js performance, composition, re-renders                                     |
+| `react-testing`, `tdd`                                                                    | Vitest/RTL patterns, red-green test loop                                               |
+| `react-doctor`, `react-scan`, `next-dev-loop`                                             | Health scans, render highlights, runtime verification in `next dev`                    |
+| `tanstack-query`, `zustand-5`, `react-call`                                               | Data fetching, client state, callable dialogs                                          |
+| `frontend-ui-engineering`, `impeccable`, `ui-ux-pro-max`, `web-design-guidelines`         | Building, critiquing and reviewing UI and accessibility                                |
+| `agent-browser`                                                                           | Browser QA and exploratory testing (`npm i -g agent-browser && agent-browser install`) |
+| `prototype`, `grill-me`                                                                   | Throwaway spikes, design interviews                                                    |
+| `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`                          | Minimal-change discipline and over-engineering reviews                                 |
+| `humanizer`                                                                               | Rewrite AI-sounding copy and docs                                                      |
+| `typescript-pro`, `atomic-design-fundamentals`, `tailwind-design-system`                  | Types, component and token architecture                                                |
 
-Project conventions for agents are in `AGENTS.md`.
+`PRODUCT.md` is the product record for `impeccable` (`$impeccable init` is done; `$impeccable document` writes `DESIGN.md` once a visual system exists).
+
+## Troubleshooting
+
+- **`Cannot find name 'LayoutProps'` or `PageProps` on a clean checkout**: those globals are generated by Next into `.next/types`. Run `pnpm exec next typegen` (or `pnpm build`) before `pnpm typecheck`, or type props explicitly with React types as `src/app/layout.tsx` does.
+- **React Scan does nothing**: use `pnpm dev:scan`, it sets `NEXT_PUBLIC_REACT_SCAN=true`.
+- **`pnpm check` flags a file you did not touch**: run `pnpm check:fix`; generated folders are already excluded.
 
 ## Not included yet
 
-- Test runner (Vitest / Playwright) and e2e config
-- CD deploy workflow — set a target (Vercel / Docker / self-hosted) first
-- Env var validation module (`src/lib/env.ts`)
+- Playwright end-to-end setup
+- Deploy workflow (CD)
+- Env validation module (`src/lib/env.ts`)

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import type { ReactNode } from "react";
 import { ReactScan } from "@/components/react-scan";
 import { REACT_SCAN_ENABLED } from "@/lib/constants";
 import { Providers } from "@/providers";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 	description: "Foundation for production Next.js apps",
 };
 
-const RootLayout = ({ children }: LayoutProps<"/">) => {
+const RootLayout = ({ children }: { children: ReactNode }) => {
 	return (
 		<html
 			lang="en"
