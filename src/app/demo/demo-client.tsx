@@ -13,7 +13,7 @@ import {
 
 /**
  * Demo of the three pieces working together:
- * ApiService (src/services/index.service.ts) → DemoService (pure HTTP) → hooks (src/hooks/demo/use-*.ts: one file per hook + shared demoTags) → ConfirmDialog (react-call).
+ * ApiService (src/services/index.service.ts) → DemoService (pure HTTP) → hooks (src/hooks/demo/use-*.ts: one hook per file, imported directly) → ConfirmDialog (react-call).
  */
 export const DemoClient = () => {
 	const [search, setSearch] = useState("");

@@ -3,12 +3,12 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { demoTags } from "@/hooks/demo/demo.tags";
+import { TAGS } from "@/lib/tags";
 import { demoService } from "@/services/demo.service";
 
 export const deleteDemoItemMutationOptions = () =>
 	mutationOptions({
-		mutationKey: [...demoTags.all, "delete"],
+		mutationKey: TAGS.demo.mutations.delete,
 		mutationFn: (id: string) => demoService.remove(id),
 	});
 
@@ -17,8 +17,8 @@ export const useDeleteDemoItem = () => {
 	return useMutation({
 		...deleteDemoItemMutationOptions(),
 		onSuccess: (_data, id: string) => {
-			queryClient.removeQueries({ queryKey: demoTags.detail(id) });
-			queryClient.invalidateQueries({ queryKey: demoTags.all });
+			queryClient.removeQueries({ queryKey: TAGS.demo.detail(id) });
+			queryClient.invalidateQueries({ queryKey: TAGS.demo.all });
 		},
 	});
 };

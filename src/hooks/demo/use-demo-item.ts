@@ -1,10 +1,10 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { demoTags } from "@/hooks/demo/demo.tags";
+import { TAGS } from "@/lib/tags";
 import { demoService } from "@/services/demo.service";
 
 export const demoItemQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: demoTags.detail(id),
+		queryKey: TAGS.demo.detail(id),
 		queryFn: ({ signal }) => demoService.find(id, signal),
 		enabled: Boolean(id),
 	});
