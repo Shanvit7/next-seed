@@ -39,7 +39,7 @@ Never commit unless the user explicitly asks. Stage edits, present the diff, wai
 
 ## Environment variables
 
-- Read `process.env` only in `src/lib/env.ts` (server) and `NEXT_PUBLIC_*` only in `src/lib/constants.ts` (client-safe exports). Do not read env inline anywhere else in application code.
+- Read `process.env` only in `src/lib/env.ts` (server, `serverEnvSchema` + `serverEnv`, zod-validated at module load) and `NEXT_PUBLIC_*` only in `src/lib/constants.ts` (`publicEnvSchema` + `publicEnv`). Add new vars to the matching schema and to `.env.example`; never read env inline elsewhere. Server env module must never be imported from a Client Component.
 - Derive related values from the existing constant; never re-read or hardcode.
 
 ## Validation at trust boundaries
