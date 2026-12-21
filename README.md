@@ -24,20 +24,20 @@ See the demo at `/demo` (list, search, create, rename, delete) and the API under
 
 ## Scripts
 
-| Command             | What it does                          |
-| ------------------- | ------------------------------------- |
-| `pnpm dev`          | Next.js dev server                    |
-| `pnpm dev:scan`     | Dev server with React Scan highlights |
-| `pnpm build`        | Production build                      |
-| `pnpm start`        | Serve the production build            |
-| `pnpm check`        | Biome lint + format check             |
-| `pnpm check:fix`    | Biome lint + format with autofix      |
-| `pnpm lint`         | Biome lint only                       |
-| `pnpm format`       | Biome format, write                   |
-| `pnpm typecheck`    | `tsc --noEmit`                        |
-| `pnpm test`         | Run Vitest once                       |
-| `pnpm test:watch`   | Vitest in watch mode                  |
-| `pnpm react:doctor` | Advisory React health scan            |
+| Command             | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `pnpm dev`          | Next.js dev server                       |
+| `pnpm dev:scan`     | Dev server with React Scan explicitly on |
+| `pnpm build`        | Production build                         |
+| `pnpm start`        | Serve the production build               |
+| `pnpm check`        | Biome lint + format check                |
+| `pnpm check:fix`    | Biome lint + format with autofix         |
+| `pnpm lint`         | Biome lint only                          |
+| `pnpm format`       | Biome format, write                      |
+| `pnpm typecheck`    | `tsc --noEmit`                           |
+| `pnpm test`         | Run Vitest once                          |
+| `pnpm test:watch`   | Vitest in watch mode                     |
+| `pnpm react:doctor` | Advisory React health scan               |
 
 Run all four checks before you open a PR: `pnpm check && pnpm typecheck && pnpm test && pnpm build`.
 
@@ -154,11 +154,11 @@ CD is not wired. Pick a target first (Vercel, Docker, or a VPS) and add a deploy
 
 ```sh
 pnpm react:doctor              # full project scan
-pnpm dev:scan                  # dev server with render highlights
+pnpm dev                       # dev server, React Scan on by default
 pnpm exec react-doctor rules explain react-doctor/no-array-index-as-key
 ```
 
-React Scan highlights components when they re-render, and it is opt-in so it never adds noise to a normal dev session or breaks error stacks. `pnpm dev:scan` sets `NEXT_PUBLIC_REACT_SCAN=true` and mounts it; plain `pnpm dev` leaves it off. `src/components/react-scan.tsx` checks `NODE_ENV=development` and the flag, and the `NODE_ENV` check is statically replaced so `react-scan` is tree-shaken from production builds. Keep that guard. A highlight is a clue, not proof: measure before adding memoization.
+React Scan highlights components when they re-render. It is on by default during `pnpm dev`, so you see render highlights in the normal dev server; set `NEXT_PUBLIC_REACT_SCAN=false` in `.env.local` to opt out (or keep `pnpm dev:scan` to force it on). `src/components/react-scan.tsx` checks `NODE_ENV=development` and the flag, and the `NODE_ENV` check is statically replaced so `react-scan` is tree-shaken from production builds. Keep that guard. A highlight is a clue, not proof: measure before adding memoization.
 
 ## Agent skills
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 // Client-safe env reads. Server-only env belongs in src/lib/env.ts.
 // Only NEXT_PUBLIC_* vars are exposed to the browser; validate them here once.
 const publicEnvSchema = z.object({
-	NEXT_PUBLIC_REACT_SCAN: z.stringbool().default(false),
+	NEXT_PUBLIC_REACT_SCAN: z.stringbool().default(true),
 });
 
 export type PublicEnv = z.output<typeof publicEnvSchema>;

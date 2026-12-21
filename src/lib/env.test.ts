@@ -20,17 +20,24 @@ describe("server env", () => {
 });
 
 describe("public env", () => {
-	it("defaults NEXT_PUBLIC_REACT_SCAN to false", () => {
-		expect(parsePublicEnv({}).NEXT_PUBLIC_REACT_SCAN).toBe(false);
+	it("defaults NEXT_PUBLIC_REACT_SCAN to true (on in dev, stripped in prod)", () => {
+		expect(parsePublicEnv({}).NEXT_PUBLIC_REACT_SCAN).toBe(true);
 	});
 
-	it("parses truthy boolean strings", () => {
+	it("parses boolean strings, including an explicit opt-out", () => {
 		expect(
 			parsePublicEnv({ NEXT_PUBLIC_REACT_SCAN: "true" }).NEXT_PUBLIC_REACT_SCAN,
 		).toBe(true);
 		expect(
 			parsePublicEnv({ NEXT_PUBLIC_REACT_SCAN: "1" }).NEXT_PUBLIC_REACT_SCAN,
 		).toBe(true);
+		expect(
+			parsePublicEnv({ NEXT_PUBLIC_REACT_SCAN: "false" })
+				.NEXT_PUBLIC_REACT_SCAN,
+		).toBe(false);
+		expect(
+			parsePublicEnv({ NEXT_PUBLIC_REACT_SCAN: "0" }).NEXT_PUBLIC_REACT_SCAN,
+		).toBe(false);
 	});
 
 	it("rejects non-boolean strings", () => {

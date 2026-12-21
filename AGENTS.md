@@ -96,7 +96,7 @@ Run `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` before calling
 
 ### React Scan
 
-Dev-only render highlights via `src/components/react-scan.tsx`. Run `pnpm dev:scan` (`NEXT_PUBLIC_REACT_SCAN=true`), never import `react-scan` anywhere else, and keep the `process.env.NODE_ENV !== "development"` guard inside it — that guard is what strips the library from production builds. See `.agents/skills/react-scan/SKILL.md`.
+Dev-only render highlights via `src/components/react-scan.tsx`, on by default in `pnpm dev` (`NEXT_PUBLIC_REACT_SCAN` defaults true; set false to opt out). Never import `react-scan` anywhere else, and keep the `process.env.NODE_ENV !== "development"` guard inside it — that guard is what strips the library from production builds. See `.agents/skills/react-scan/SKILL.md`.
 
 ## Workflow
 
