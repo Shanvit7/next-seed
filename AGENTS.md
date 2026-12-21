@@ -51,8 +51,8 @@ Never commit unless the user explicitly asks. Stage edits, present the diff, wai
 
 - All client fetching goes through `src/services/index.service.ts` (`ApiService` base class, `apiService` same-origin instance, `ApiError`; re-exported from `@/services`). Never call `fetch` directly in a component, hook, or route.
 - Domain services extend `ApiService` in `src/services/<domain>.service.ts` (`class DemoService extends ApiService`, exported as a singleton) and expose raw HTTP methods only. Services are a pure data layer: no React, no TanStack Query, no cache keys, no `queryOptions` / `mutationOptions`.
-- One hooks file per service domain at `src/hooks/<domain>/use-<domain>.ts`. It owns that domain's cache keys (`<domain>Tags`), `*QueryOptions` / `*MutationOptions` factories (`queryOptions` / `mutationOptions`), and the `useQuery` / `useMutation` hooks + invalidation. Do not inline query keys outside this file.
-- Follow `.agents/skills/tanstack-query/SKILL.md` and copy the demo trio (`src/services/demo.service.ts`, `src/hooks/demo/use-demo.ts`, `src/app/api/demo/route.ts`) as the template for new domains.
+- Hooks live in `src/hooks/<domain>/`, one file per hook (`use-<action>-<domain>.ts`, e.g. `src/hooks/demo/use-rename-demo-item.ts`): that hook's query/mutation options factory (`queryOptions` / `mutationOptions`) and single exported `use*` hook. Never put multiple hooks in one file. Domain cache keys live in `src/hooks/<domain>/<domain>.tags.ts`; optional `index.ts` barrel re-exports the domain's hooks. Do not inline query keys outside `<domain>.tags.ts`.
+- Follow `.agents/skills/tanstack-query/SKILL.md` and copy the demo layout (`src/services/demo.service.ts`, `src/hooks/demo/`, `src/app/api/demo/route.ts`) as the template for new domains.
 
 ## Server layer (route handlers → service)
 

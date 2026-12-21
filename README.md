@@ -52,7 +52,12 @@ src/
     callables/             react-call registry, store, example dialog
     react-scan.tsx         dev-only React Scan mount
   hooks/
-    demo/use-demo.ts       demo domain: cache keys, query/mutation options, useQuery/useMutation hooks
+    demo/                  one file per hook + shared keys
+      demo.tags.ts         demo TanStack Query cache keys
+      use-demo-items.ts    list query options + useDemoItems
+      use-demo-item.ts     detail query options + useDemoItem
+      use-create-demo-item.ts / use-rename-demo-item.ts / use-delete-demo-item.ts
+      index.ts             barrel
   lib/
     constants.ts           validated client-safe NEXT_PUBLIC_* env
     env.ts                 validated server env (zod, fails fast)
@@ -95,12 +100,12 @@ Rules: input arrives as `unknown` and gets narrowed by a guard, never cast (`as`
 ### Add server data (ApiService → domain service → hook)
 
 1. Create `src/services/<domain>.service.ts`: `class <Domain>Service extends ApiService` with raw HTTP methods (`list`, `find`, `create`, ...). Export one singleton instance (`export const <domain>Service = new <Domain>Service()`). Pure data layer — no React, no TanStack Query, no cache keys.
-2. Create `src/hooks/<domain>/use-<domain>.ts` (one file per service domain): the TanStack Query cache keys (`<domain>Tags`), `*QueryOptions` / `*MutationOptions` factories built with `queryOptions` / `mutationOptions`, and the `use*` hooks (`useQuery` / `useMutation` + invalidation) that components call.
+2. Create `src/hooks/<domain>/` with one file per hook (`use-<action>-<domain>.ts`, e.g. `use-rename-demo-item.ts`): query/mutation options factory + the single `use*` hook (`useQuery` / `useMutation` + invalidation). Cache keys go in `<domain>.tags.ts`; `index.ts` can re-export the domain's hooks.
 3. Components call the hook. All HTTP goes through `ApiService`, so errors arrive as `ApiError` (`isNotFound()`, `isConflict()`).
 
 `ApiService` takes an optional `baseURL`; the default instance uses `NEXT_PUBLIC_API_URL` (empty = same origin, so `/api/*` works out of the box) and joins relative endpoints against it.
 
-Copy `demo.service.ts` + `hooks/demo/use-demo.ts` to start a new domain.
+Copy `demo.service.ts` + `hooks/demo/` to start a new domain.
 
 ### Add client state (Zustand)
 

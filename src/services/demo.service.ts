@@ -4,7 +4,7 @@ import { ApiService } from "@/services/index.service";
  * Demo domain service — pure data-service layer.
  *
  * Owns endpoints + raw HTTP methods only. No React, no TanStack Query, no cache keys.
- * The matching hooks live in src/hooks/demo/use-demo.ts.
+ * The matching hooks live in src/hooks/demo/ (one file per hook).
  */
 export type DemoItem = {
 	id: string;

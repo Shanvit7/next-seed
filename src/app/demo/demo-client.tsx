@@ -2,12 +2,10 @@
 
 import { type FormEvent, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/callables/confirm-dialog";
-import {
-	useCreateDemoItem,
-	useDeleteDemoItem,
-	useDemoItems,
-	useRenameDemoItem,
-} from "@/hooks/demo/use-demo";
+import { useCreateDemoItem } from "@/hooks/demo/use-create-demo-item";
+import { useDeleteDemoItem } from "@/hooks/demo/use-delete-demo-item";
+import { useDemoItems } from "@/hooks/demo/use-demo-items";
+import { useRenameDemoItem } from "@/hooks/demo/use-rename-demo-item";
 import {
 	useDemoPrefsHydrated,
 	useDemoPrefsStore,
@@ -15,7 +13,7 @@ import {
 
 /**
  * Demo of the three pieces working together:
- * ApiService (src/services/index.service.ts) → DemoService (pure HTTP) → hooks (src/hooks/demo/use-demo.ts: keys + query/mutation options) → ConfirmDialog (react-call).
+ * ApiService (src/services/index.service.ts) → DemoService (pure HTTP) → hooks (src/hooks/demo/use-*.ts: one file per hook + shared demoTags) → ConfirmDialog (react-call).
  */
 export const DemoClient = () => {
 	const [search, setSearch] = useState("");
@@ -83,7 +81,7 @@ export const DemoClient = () => {
 				<p className="mt-1 text-sm text-zinc-500">
 					<code>src/services/index.service.ts</code> →{" "}
 					<code>src/services/demo.service.ts</code> →{" "}
-					<code>src/hooks/demo/use-demo.ts</code> → <code>ConfirmDialog</code>{" "}
+					<code>src/hooks/demo/use-*.ts</code> → <code>ConfirmDialog</code>{" "}
 					(react-call)
 				</p>
 			</header>
