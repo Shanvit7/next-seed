@@ -11,18 +11,24 @@
 		"check": "biome check .",
 		"check:fix": "biome check --write .",
 		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest",
 		"react:doctor": "react-doctor --verbose --no-score",
 		"prepare": "husky",
 		"dev:scan": "NEXT_PUBLIC_REACT_SCAN=true next dev"
 	},
 	"dependencies": {
+		"@tanstack/react-query": "^5.108.9",
 		"next": "16.5.3",
 		"react": "19.3.1",
-		"react-dom": "19.3.1"
+		"react-call": "^2.0.2",
+		"react-dom": "19.3.1",
+		"zustand": "^5.1.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
 		"@tailwindcss/turbopack": "4.3.3",
+		"@tanstack/react-query-devtools": "^5.108.9",
 		"@types/node": "^20",
 		"@types/react": "^19",
 		"@types/react-dom": "^19",
@@ -31,7 +37,8 @@
 		"react-doctor": "^0.9.23",
 		"react-scan": "^0.5.7",
 		"tailwindcss": "4.3.3",
-		"typescript": "^5"
+		"typescript": "^5",
+		"vitest": "^5.1.2"
 	},
 	"packageManager": "pnpm@12.18.0",
 	"lint-staged": {

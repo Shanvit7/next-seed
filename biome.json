@@ -15,6 +15,7 @@
 			"!**/node_modules",
 			"!**/public",
 			"!**/.agents",
+			"!**/.claude",
 			"!**/next-env.d.ts",
 			"!**/src/app/globals.css"
 		]
@@ -34,7 +35,23 @@
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
+			"complexity": {
+				"useArrowFunction": "error"
+			},
 			"style": {
+				"useConst": "error",
+				"useTemplate": "error",
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": ["../**"],
+								"message": "Use the `@/` alias instead of parent-relative imports (e.g. `@/lib/demo-store`)."
+							}
+						]
+					}
+				},
 				"useFilenamingConvention": {
 					"level": "error",
 					"options": {
@@ -43,10 +60,13 @@
 				}
 			},
 			"suspicious": {
-				"noExplicitAny": "error"
+				"noExplicitAny": "error",
+				"noVar": "error",
+				"noDoubleEquals": "error"
 			}
 		}
 	},
+	"plugins": ["./.biome/plugins/no-function-declaration.grit"],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "double"
