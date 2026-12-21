@@ -7,7 +7,7 @@ import {
 	useDeleteDemoItem,
 	useDemoItems,
 	useRenameDemoItem,
-} from "@/hooks/use-demo";
+} from "@/hooks/demo/use-demo";
 import {
 	useDemoPrefsHydrated,
 	useDemoPrefsStore,
@@ -15,7 +15,7 @@ import {
 
 /**
  * Demo of the three pieces working together:
- * ApiService (src/services/index.service.ts) → demoService (queryOptions/mutationOptions) → hooks (TanStack Query) → ConfirmDialog (react-call).
+ * ApiService (src/services/index.service.ts) → DemoService (pure HTTP) → hooks (src/hooks/demo/use-demo.ts: keys + query/mutation options) → ConfirmDialog (react-call).
  */
 export const DemoClient = () => {
 	const [search, setSearch] = useState("");
@@ -83,7 +83,7 @@ export const DemoClient = () => {
 				<p className="mt-1 text-sm text-zinc-500">
 					<code>src/services/index.service.ts</code> →{" "}
 					<code>src/services/demo.service.ts</code> →{" "}
-					<code>src/hooks/use-demo.ts</code> → <code>ConfirmDialog</code>{" "}
+					<code>src/hooks/demo/use-demo.ts</code> → <code>ConfirmDialog</code>{" "}
 					(react-call)
 				</p>
 			</header>

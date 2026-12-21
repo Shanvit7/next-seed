@@ -51,7 +51,8 @@ src/
   components/
     callables/             react-call registry, store, example dialog
     react-scan.tsx         dev-only React Scan mount
-  hooks/use-demo.ts        useQuery/useMutation wrappers for the demo service
+  hooks/
+    demo/use-demo.ts       demo domain: cache keys, query/mutation options, useQuery/useMutation hooks
   lib/
     constants.ts           validated client-safe NEXT_PUBLIC_* env
     env.ts                 validated server env (zod, fails fast)
@@ -61,8 +62,7 @@ src/
   services/
     index.service.ts       ApiService base class (baseURL, typed verbs, ApiError) + apiService instance
     index.ts               barrel: export { ApiService, apiService, ApiError } from "@/services"
-    tags.ts                TanStack Query key registry
-    demo.service.ts        DemoService extends ApiService + queryOptions / mutationOptions
+    demo.service.ts        DemoService extends ApiService (pure HTTP, no TanStack)
   store/demo-prefs.store.ts  persisted Zustand store
 ```
 
@@ -94,14 +94,13 @@ Rules: input arrives as `unknown` and gets narrowed by a guard, never cast (`as`
 
 ### Add server data (ApiService → domain service → hook)
 
-1. Add `TAGS.<domain>` in `src/services/tags.ts`.
-2. Create `src/services/<domain>.service.ts`: `class <Domain>Service extends ApiService` with raw methods (`list`, `find`, `create`, ...) plus `*QueryOptions` / `*MutationOptions` factories built with `queryOptions` and `mutationOptions`. Export one singleton instance (`export const <domain>Service = new <Domain>Service()`).
-3. Create `src/hooks/use-<domain>.ts` wrapping `useQuery` / `useMutation` and invalidating tags.
-4. Components call the hook. All HTTP goes through `ApiService`, so errors arrive as `ApiError` (`isNotFound()`, `isConflict()`).
+1. Create `src/services/<domain>.service.ts`: `class <Domain>Service extends ApiService` with raw HTTP methods (`list`, `find`, `create`, ...). Export one singleton instance (`export const <domain>Service = new <Domain>Service()`). Pure data layer — no React, no TanStack Query, no cache keys.
+2. Create `src/hooks/<domain>/use-<domain>.ts` (one file per service domain): the TanStack Query cache keys (`<domain>Tags`), `*QueryOptions` / `*MutationOptions` factories built with `queryOptions` / `mutationOptions`, and the `use*` hooks (`useQuery` / `useMutation` + invalidation) that components call.
+3. Components call the hook. All HTTP goes through `ApiService`, so errors arrive as `ApiError` (`isNotFound()`, `isConflict()`).
 
 `ApiService` takes an optional `baseURL`; the default instance uses `NEXT_PUBLIC_API_URL` (empty = same origin, so `/api/*` works out of the box) and joins relative endpoints against it.
 
-Copy `demo.service.ts` + `use-demo.ts` to start a new domain.
+Copy `demo.service.ts` + `hooks/demo/use-demo.ts` to start a new domain.
 
 ### Add client state (Zustand)
 

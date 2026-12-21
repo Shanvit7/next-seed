@@ -50,10 +50,9 @@ Never commit unless the user explicitly asks. Stage edits, present the diff, wai
 ## Data layer (fetch → service → hook)
 
 - All client fetching goes through `src/services/index.service.ts` (`ApiService` base class, `apiService` same-origin instance, `ApiError`; re-exported from `@/services`). Never call `fetch` directly in a component, hook, or route.
-- Domain services extend `ApiService` in `src/services/<domain>.service.ts` (`class DemoService extends ApiService`, exported as a singleton) and expose raw methods plus `*QueryOptions` / `*MutationOptions`.
-- One service per domain in `src/services/<domain>.service.ts`, exposing `*QueryOptions` / `*MutationOptions` built with `queryOptions` / `mutationOptions` from `@tanstack/react-query`. The service owns endpoints; `src/hooks/use-<domain>.ts` owns `useQuery` / `useMutation` and invalidation.
-- Every cache key lives in `src/services/tags.ts` (`TAGS.<domain>.all` / `.detail(id)`). Do not inline query keys.
-- Follow `.agents/skills/tanstack-query/SKILL.md` and copy the demo trio (`src/services/demo.service.ts`, `src/hooks/use-demo.ts`, `src/app/api/demo/route.ts`) as the template for new domains.
+- Domain services extend `ApiService` in `src/services/<domain>.service.ts` (`class DemoService extends ApiService`, exported as a singleton) and expose raw HTTP methods only. Services are a pure data layer: no React, no TanStack Query, no cache keys, no `queryOptions` / `mutationOptions`.
+- One hooks file per service domain at `src/hooks/<domain>/use-<domain>.ts`. It owns that domain's cache keys (`<domain>Tags`), `*QueryOptions` / `*MutationOptions` factories (`queryOptions` / `mutationOptions`), and the `useQuery` / `useMutation` hooks + invalidation. Do not inline query keys outside this file.
+- Follow `.agents/skills/tanstack-query/SKILL.md` and copy the demo trio (`src/services/demo.service.ts`, `src/hooks/demo/use-demo.ts`, `src/app/api/demo/route.ts`) as the template for new domains.
 
 ## Server layer (route handlers → service)
 
